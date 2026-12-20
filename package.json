@@ -34,10 +34,13 @@
     },
     "files": [
       "desktop/**/*",
-      "package.json",
-      "node_modules/**/*"
+      "server/**/*",
+      "package.json"
     ],
     "asar": true,
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**"
+    ],
     "win": {
       "target": [
         {
