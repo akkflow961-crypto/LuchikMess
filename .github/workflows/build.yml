@@ -7,29 +7,74 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-windows:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Download source code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+
+      - name: Find project root
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path . -Filter package.json -Recurse -File |
+            Where-Object {
+              $_.FullName -notmatch '\\(node_modules|\.git)\\'
+            }
+
+          $project = $null
+
+          foreach ($file in $files) {
+            try {
+              $json = Get-Content $file.FullName -Raw | ConvertFrom-Json
+
+              if ($json.scripts.'build:win') {
+                $project = $file
+                break
+              }
+            }
+            catch {
+              continue
+            }
+          }
+
+          if (-not $project) {
+            throw "Cannot find package.json with build:win script"
+          }
+
+          $root = Split-Path $project.FullName -Parent
+          $relative = Resolve-Path -Relative $root
+          $relative = $relative -replace '\\', '/'
+
+          if (-not $relative.StartsWith('.')) {
+            $relative = "./$relative"
+          }
+
+          Write-Host "Project directory: $relative"
+          "PROJECT_DIR=$relative" >> $env:GITHUB_ENV
 
       - name: Install dependencies
-        run: npm install
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm install --no-audit --no-fund
 
-      - name: Build Windows application
+      - name: Build Windows installer
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm run build:win
 
-      - name: Upload Windows installer
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: Luchik-Windows
-          path: dist/*.exe
+          path: ${{ env.PROJECT_DIR }}/dist/*.exe
           if-no-files-found: error
           retention-days: 14
