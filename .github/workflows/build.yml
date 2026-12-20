@@ -3,76 +3,72 @@ name: Build Luchik Messenger
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-windows:
+  build:
     runs-on: windows-latest
 
     steps:
-      - name: Download source code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Find project root
+      - name: Show repository structure
         shell: pwsh
         run: |
-          $files = Get-ChildItem -Path . -Filter package.json -Recurse -File |
+          Write-Host "Repository root:"
+          Get-ChildItem -Force
+
+          Write-Host "All package.json files:"
+          Get-ChildItem . -Filter package.json -Recurse -File |
             Where-Object {
-              $_.FullName -notmatch '\\(node_modules|\.git)\\'
+              $_.FullName -notmatch 'node_modules'
+            } |
+            ForEach-Object {
+              Write-Host $_.FullName
             }
 
-          $project = $null
+      - name: Check package.json
+        shell: pwsh
+        run: |
+          if (!(Test-Path "./package.json")) {
+            throw "package.json is missing in repository root"
+          }
 
-          foreach ($file in $files) {
-            try {
-              $json = Get-Content $file.FullName -Raw | ConvertFrom-Json
-              if ($json.scripts.'build:win') {
-                $project = $file
-                break
-              }
+          $pkg = Get-Content "./package.json" -Raw |
+            ConvertFrom-Json
+
+          Write-Host "Project:" $pkg.name
+          Write-Host "Available scripts:"
+
+          $pkg.scripts.PSObject.Properties |
+            ForEach-Object {
+              Write-Host "$($_.Name) = $($_.Value)"
             }
-            catch {
-              continue
-            }
+
+          if ($pkg.scripts.PSObject.Properties.Name -notcontains "build:win") {
+            throw "build:win script is missing from root package.json"
           }
-
-          if (-not $project) {
-            throw "Cannot find package.json with build:win script"
-          }
-
-          $root = Split-Path $project.FullName -Parent
-          $relative = Resolve-Path -Relative $root
-          $relative = $relative -replace '\\', '/'
-
-          if (-not $relative.StartsWith('.')) {
-            $relative = "./$relative"
-          }
-
-          Write-Host "Project directory: $relative"
-          "PROJECT_DIR=$relative" >> $env:GITHUB_ENV
 
       - name: Install dependencies
-        working-directory: ${{ env.PROJECT_DIR }}
         run: npm install --no-audit --no-fund
 
       - name: Build Windows installer
-        working-directory: ${{ env.PROJECT_DIR }}
         run: npm run build:win
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: Luchik-Windows
-          path: ${{ env.PROJECT_DIR }}/dist/*.exe
+          path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
