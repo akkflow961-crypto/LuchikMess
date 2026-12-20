@@ -3,12 +3,13 @@
   "name": "luchik-messenger",
   "version": "1.0.0",
   "description": "Лучик — desktop online messenger",
+  "author": "Luchik Team",
   "main": "desktop/main.js",
   "scripts": {
     "start": "electron .",
     "server": "node server/index.js",
     "dev": "concurrently \"npm:server\" \"npm:start\"",
-    "build:win": "electron-builder --win nsis"
+    "build:win": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -28,16 +29,28 @@
   "build": {
     "appId": "com.luchik.messenger",
     "productName": "Лучик",
+    "directories": {
+      "output": "dist"
+    },
     "files": [
       "desktop/**/*",
-      "package.json"
+      "package.json",
+      "node_modules/**/*"
     ],
+    "asar": true,
     "win": {
-      "target": "nsis"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }
