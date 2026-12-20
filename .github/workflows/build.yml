@@ -3,7 +3,8 @@ name: Build Luchik Messenger
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -22,47 +23,27 @@ jobs:
         with:
           node-version: 20
 
-      - name: Show repository structure
+      - name: Verify project
         shell: pwsh
         run: |
-          Write-Host "Repository root:"
-          Get-ChildItem -Force
-
-          Write-Host "All package.json files:"
-          Get-ChildItem . -Filter package.json -Recurse -File |
-            Where-Object {
-              $_.FullName -notmatch 'node_modules'
-            } |
-            ForEach-Object {
-              Write-Host $_.FullName
-            }
-
-      - name: Check package.json
-        shell: pwsh
-        run: |
-          if (!(Test-Path "./package.json")) {
-            throw "package.json is missing in repository root"
+          if (!(Test-Path "package.json")) {
+            throw "package.json not found"
           }
 
-          $pkg = Get-Content "./package.json" -Raw |
-            ConvertFrom-Json
-
-          Write-Host "Project:" $pkg.name
-          Write-Host "Available scripts:"
-
-          $pkg.scripts.PSObject.Properties |
-            ForEach-Object {
-              Write-Host "$($_.Name) = $($_.Value)"
-            }
-
-          if ($pkg.scripts.PSObject.Properties.Name -notcontains "build:win") {
-            throw "build:win script is missing from root package.json"
+          if (!(Test-Path "desktop/main.js")) {
+            throw "desktop/main.js not found"
           }
+
+          if (!(Test-Path "server/index.js")) {
+            throw "server/index.js not found"
+          }
+
+          Write-Host "Luchik project structure OK"
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build Windows installer
+      - name: Build Windows EXE
         run: npm run build:win
 
       - name: Upload installer
