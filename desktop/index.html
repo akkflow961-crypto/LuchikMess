@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лучик</title><link rel="stylesheet" href="styles.css"></head>
+<body data-theme="dark">
+<div id="toast" class="toast"></div>
+<section id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand-mark">☀</div><div class="brand-name">лучик</div><p class="muted center">Тёплое место для общения</p>
+    <div class="auth-tabs"><button class="tab active" data-auth="login">Войти</button><button class="tab" data-auth="register">Создать аккаунт</button></div>
+    <form id="authForm">
+      <label id="nameLabel" class="hidden">Имя<input id="authName" minlength="2" placeholder="Как вас зовут?"></label>
+      <label>Электронная почта<input id="authEmail" type="email" required placeholder="name@example.com"></label>
+      <label>Пароль<input id="authPassword" type="password" required minlength="8" placeholder="Минимум 8 символов"></label>
+      <button class="primary wide" type="submit" id="authSubmit">Войти в Лучик</button>
+    </form>
+    <div class="auth-foot">Ваши аккаунты можно будет переключать в любой момент.</div>
+  </div>
+</section>
+<section id="appView" class="app hidden">
+  <aside class="sidebar">
+    <div class="side-brand"><span class="brand-mini">☀</span><span>лучик</span><button class="icon-btn push" id="settingsOpen" title="Настройки">⚙</button></div>
+    <div class="profile-switch" id="profileSwitch"><div class="avatar" id="sideAvatar">☀️</div><div class="profile-meta"><b id="sideName">Пользователь</b><small id="sideCode">LUCH-000000</small></div><span class="chevron">⌄</span></div>
+    <div class="switch-menu hidden" id="switchMenu"><div class="switch-heading">Ваши аккаунты</div><div id="accountList"></div><button class="switch-add" id="addAccount">＋ Добавить аккаунт</button></div>
+    <div class="search-box"><span>⌕</span><input id="globalSearch" placeholder="Поиск"></div>
+    <div class="nav-label">ОБЩЕНИЕ</div>
+    <button class="nav-item active" data-page="chats"><span>▣</span> Сообщения <i id="chatCount"></i></button>
+    <button class="nav-item" data-page="friends"><span>♙</span> Друзья <i id="friendCount"></i></button>
+    <div class="nav-label nav-space">СООБЩЕСТВА</div>
+    <button class="nav-item" data-page="groups"><span>◉</span> Группы</button>
+    <button class="nav-item" data-page="channels"><span>▤</span> Каналы</button>
+    <div class="sidebar-bottom"><div class="connection"><span class="online-dot"></span> Подключение активно</div><button class="nav-item" data-page="settings"><span>⚙</span> Настройки</button></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><div><div class="crumb" id="crumb">ОБЩЕНИЕ</div><h2 id="pageTitle">Сообщения</h2></div><div class="top-actions"><button class="icon-btn" id="themeToggle" title="Сменить тему">◐</button><button class="new-btn" id="newAction">＋ Создать</button></div></header>
+    <div id="pageContent" class="page-content"></div>
+  </main>
+</section>
+<div id="modalLayer" class="modal-layer hidden"><div class="modal" id="modal"></div></div>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script><script src="app.js"></script>
+</body></html>
