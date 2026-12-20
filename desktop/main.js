@@ -1,57 +1,31 @@
 
-const { app, BrowserWindow, dialog } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  dialog
+} = require('electron');
+
 const path = require('path');
-const fs = require('fs');
 
 let mainWindow = null;
-let backendStarted = false;
+let stopBackend = null;
+let isQuitting = false;
 
 const gotLock = app.requestSingleInstanceLock();
 
 if (!gotLock) {
   app.quit();
 } else {
+
   app.on('second-instance', () => {
     if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
+
       mainWindow.focus();
     }
   });
-
-  function startBackend() {
-    if (backendStarted) return;
-
-    const dataDirectory = path.join(
-      app.getPath('userData'),
-      'database'
-    );
-
-    fs.mkdirSync(dataDirectory, { recursive: true });
-
-    process.env.LUCHIK_DATA_DIR = dataDirectory;
-    process.env.PORT = '3000';
-    process.env.HOST = '127.0.0.1';
-
-    try {
-      const serverPath = path.join(
-        app.getAppPath(),
-        'server',
-        'index.js'
-      );
-
-      require(serverPath);
-      backendStarted = true;
-
-      console.log('Лучик: сервер загружен');
-    } catch (error) {
-      console.error('Ошибка запуска сервера:', error);
-
-      dialog.showErrorBox(
-        'Ошибка сервера Лучика',
-        'Не удалось запустить сервер.\n\n' + error.message
-      );
-    }
-  }
 
   function createWindow() {
     mainWindow = new BrowserWindow({
@@ -80,20 +54,86 @@ if (!gotLock) {
     });
   }
 
-  app.whenReady().then(() => {
-    startBackend();
-    createWindow();
+  async function startApplication() {
+    try {
+      // Папка для базы данных пользователя
+      const dataDirectory = path.join(
+        app.getPath('userData'),
+        'database'
+      );
 
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) {
-        createWindow();
-      }
-    });
+      require('fs').mkdirSync(dataDirectory, {
+        recursive: true
+      });
+
+      // Настройки сервера задаём ДО загрузки index.js
+      process.env.LUCHIK_DATA_DIR = dataDirectory;
+      process.env.PORT = '3000';
+      process.env.HOST = '127.0.0.1';
+
+      // Загружаем сервер
+      const backend = require(
+        path.join(app.getAppPath(), 'server', 'index.js')
+      );
+
+      stopBackend = backend.stopServer;
+
+      // Запускаем API
+      await backend.startServer();
+
+      console.log('Сервер Лучика успешно запущен.');
+
+      // Открываем окно после запуска API
+      createWindow();
+
+    } catch (error) {
+      console.error('Ошибка запуска Лучика:', error);
+
+      dialog.showErrorBox(
+        'Ошибка запуска Лучика',
+        'Не удалось запустить сервер.\n\n' +
+        error.message
+      );
+
+      app.quit();
+    }
+  }
+
+  app.whenReady().then(startApplication);
+
+  app.on('activate', () => {
+    if (
+      BrowserWindow.getAllWindows().length === 0 &&
+      !isQuitting
+    ) {
+      createWindow();
+    }
   });
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
       app.quit();
     }
+  });
+
+  // Корректная остановка сервера при выходе
+  app.on('before-quit', (event) => {
+    if (isQuitting) return;
+
+    event.preventDefault();
+    isQuitting = true;
+
+    Promise.resolve()
+      .then(() => {
+        if (stopBackend) {
+          return stopBackend();
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка остановки сервера:', error);
+      })
+      .finally(() => {
+        app.quit();
+      });
   });
 }
