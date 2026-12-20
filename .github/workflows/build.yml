@@ -22,7 +22,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Find project root
         shell: pwsh
@@ -37,7 +36,6 @@ jobs:
           foreach ($file in $files) {
             try {
               $json = Get-Content $file.FullName -Raw | ConvertFrom-Json
-
               if ($json.scripts.'build:win') {
                 $project = $file
                 break
