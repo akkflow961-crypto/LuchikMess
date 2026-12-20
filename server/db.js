@@ -3,15 +3,33 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
-// В установленном приложении база будет храниться
-// в пользовательской папке Electron.
-// При обычном запуске разработки — в server/data.
-const dataDir = process.env.LUCHIK_DATA_DIR
-  || path.join(__dirname, 'data');
+const legacyDir = path.join(__dirname, 'data');
+const legacyPath = path.join(legacyDir, 'luchik.sqlite');
+
+const dataDir = process.env.LUCHIK_DATA_DIR || legacyDir;
 
 fs.mkdirSync(dataDir, { recursive: true });
 
 const dbPath = path.join(dataDir, 'luchik.sqlite');
+
+// Перенос старой базы при первом запуске Electron
+if (
+  process.env.LUCHIK_DATA_DIR &&
+  !fs.existsSync(dbPath) &&
+  fs.existsSync(legacyPath)
+) {
+  const oldDb = new Database(legacyPath);
+
+  try {
+    oldDb.pragma('wal_checkpoint(TRUNCATE)');
+  } finally {
+    oldDb.close();
+  }
+
+  fs.copyFileSync(legacyPath, dbPath);
+
+  console.log('Старая база Лучика перенесена.');
+}
 
 const db = new Database(dbPath);
 
